@@ -10,9 +10,9 @@ const LAYERS=[
  {key:"poi",icon:"◎",color:"#38bdf8",name:"POI 21.411",sub:"Điểm tiện ích",ids:["poi-circles"],op:.85},
  {key:"companies",icon:"▤",color:"#a78bfa",name:"Công ty 1.858",sub:"Doanh nghiệp/tổ chức",ids:["company-circles"],op:.9},
  {key:"roads",icon:"⋀",color:"#34d399",name:"Đường/ngõ",sub:"33.799,7 km mạng lưới",ids:["roads-main","roads-alley"],op:.7},
- {key:"ubnd",icon:"⌂",color:"#f87171",name:"Ủy ban nhân dân",sub:"Lớp phụ · trụ sở UBND",ids:["ubnd-circles"],op:1},
- {key:"labels",icon:"Aa",color:"#facc15",name:"Tên địa điểm",sub:"Lớp phụ · tên 126 xã/phường",ids:["ward-labels"],op:1}];
-let W=[],counts={},poiPts=[],comPts=[],selected=null,industry="grocery",weights=[55,20,25],radiusKm=1,map=null,mapReady=false,wardPolys=[],modelPresetName="Siêu thị mini (giả định ngành)";
+ {key:"ubnd",icon:"⌂",color:"#f87171",name:"Ủy ban nhân dân",sub:"UBND",ids:["ubnd-circles"],op:1},
+ {key:"labels",icon:"Aa",color:"#facc15",name:"Tên địa điểm",sub:"126 xã/phường",ids:["ward-labels"],op:1}];
+let W=[],counts={},poiPts=[],comPts=[],selected=null,industry="grocery",weights=[55,20,25],radiusKm=1,map=null,mapReady=false,wardPolys=[],modelPresetName="Siêu thị mini";
 const layerState={};LAYERS.forEach(l=>layerState[l.key]={on:true,op:l.op});
 let abc=["Hai Bà Trưng","Vật Lại","Cửa Nam"];
 
@@ -85,7 +85,7 @@ function radarSVG(w){
  return s;}
 function selectWard(w,fly){
  selected=w;const{score:s}=score(w);
- $("placeName").textContent=w.loai+" "+w.ten;$("placeUbnd").textContent=w.ubnd_address?"UBND: "+w.ubnd_address:"UBND: chưa có địa chỉ trong dữ liệu";$("crumbWard").textContent=w.loai+" "+w.ten;
+ $("placeName").textContent=w.loai+" "+w.ten;$("placeUbnd").textContent=w.ubnd_address?"UBND: "+w.ubnd_address:"UBND: —";$("crumbWard").textContent=w.loai+" "+w.ten;
  $("placeScore").textContent=fmt1(s);$("gaugeVal").style.strokeDashoffset=314*(1-s/100);
  $("verdictChip").textContent=verdict(s)+" · hạng "+(ranked().findIndex(r=>r.w===w)+1)+"/126";
  $("weightNote").textContent="Trọng số "+weights.join("/")+" · "+scoreKind();if($("scoreKind"))$("scoreKind").textContent="Điểm tổng hợp · "+scoreKindShort();
@@ -138,9 +138,8 @@ function renderRank(){
  document.querySelectorAll("#rankList li").forEach(li=>li.onclick=()=>{const w=W.find(x=>x.ten===li.dataset.ward);selectWard(w,true);showTab("map")});
  const officialTop=new Set(ranked(INDUSTRIES[industry].w).slice(0,10).map(r=>r.w.ten));
  const stay=ranked([45,30,25]).slice(0,10).filter(r=>officialTop.has(r.w.ten)).length;
- $("sensText").textContent=`${scoreKindShort()} · trùng top 10: ${stay}/10`;
+ $("sensText").textContent=`trùng top 10: ${stay}/10`;
  if($("rankScoreKind"))$("rankScoreKind").textContent="· "+scoreKind();
- $("industryNote").textContent=`${INDUSTRIES[industry].label} · ${INDUSTRIES[industry].w.join("/")}`;
  ["wPop","wSvc","wAcc"].forEach((id,i)=>{$(id).value=weights[i];$(id+"Val").textContent=weights[i]+"%"});}
 ["wPop","wSvc","wAcc"].forEach(id=>$(id).oninput=()=>setWeights([+$("wPop").value,+$("wSvc").value,+$("wAcc").value]));
 function renderScatter(){
@@ -190,9 +189,9 @@ function renderCompare(){
   <div class="mini-map"><div class="real-map" id="miniMap${i}" aria-label="Bản đồ WeMap ${w.ten}"></div></div>
   <div class="abc-metrics">
    ${metric("♟","Dân cư",fmt(w.mat_do)+" người/km²",fmt(w.dan_so_2025)+" người",w.dan_so_2025/max.pop*100,colors[i])}
-   ${metric("◎","POI tiện ích","Điểm quan sát OSM",fmt(w.poi),w.poi/max.poi*100,colors[i])}
-   ${metric("▦","Công ty / tổ chức","Có tọa độ",fmt(w.cong_ty),w.cong_ty/max.com*100,colors[i])}
-   ${metric("⋀","Mạng đường/ngõ","Đường phố + ngõ, lối nhỏ",fmt1(w.tong_duong_ngo_km)+" km",w.tong_duong_ngo_km/max.road*100,colors[i])}
+   ${metric("◎","POI tiện ích","OSM",fmt(w.poi),w.poi/max.poi*100,colors[i])}
+   ${metric("▦","Công ty / tổ chức","Tọa độ",fmt(w.cong_ty),w.cong_ty/max.com*100,colors[i])}
+   ${metric("⋀","Mạng đường/ngõ","Đường/ngõ",fmt1(w.tong_duong_ngo_km)+" km",w.tong_duong_ngo_km/max.road*100,colors[i])}
   </div></article>`}).join("");
  document.querySelectorAll("[data-abc]").forEach(sel=>sel.onchange=()=>{abc[+sel.dataset.abc]=sel.value;renderCompare();saveSettings()});
  const rows=[["Điểm tổng hợp ("+scoreKind()+")",w=>fmt1(score(w).score)],["Dân số",w=>fmt(w.dan_so_2025)],["Mật độ /km²",w=>fmt(w.mat_do)],
@@ -213,14 +212,14 @@ function renderScale(){
  $("funnel").innerHTML=`
   <div class="tier"><small>TAM · TOÀN THỊ TRƯỜNG</small><b>${money(tam)}</b><p>${fmt(pop)} người × ${fmt(sp)} đ/tháng × ${mo} tháng</p></div>
   <div class="tier"><small>SAM · PHẦN TIẾP CẬN ĐƯỢC</small><b>${money(sam)}</b><p>${$("samPct").value}% của TAM</p></div>
-  <div class="tier"><small>SOM · MỤC TIÊU GIÀNH ĐƯỢC</small><b>${money(som)}</b><p>${$("somPct").value}% của SAM · giả định minh họa</p></div>`;}
+  <div class="tier"><small>SOM · MỤC TIÊU GIÀNH ĐƯỢC</small><b>${money(som)}</b><p>${$("somPct").value}% của SAM · giả định</p></div>`;}
 ["tamPop","tamSpend","tamMonths","samPct","somPct"].forEach(id=>$(id).oninput=renderScale);
 $("tamPreset").onclick=()=>{$("tamPop").value=8807523;$("tamSpend").value=300000;$("tamMonths").value=12;$("samPct").value=20;$("somPct").value=2;renderScale();toast("Đã nạp preset Siêu thị mini")};
 
 /* ---------- model ---------- */
 const BMC=[["Đối tác chính",""],["Hoạt động chính",""],["Giá trị cốt lõi",""],["Quan hệ khách hàng",""],["Kênh",""],["Phân khúc khách",""],["Nguồn lực",""],["Cấu trúc chi phí",""],["Doanh thu",""]];
 let bmcData=BMC.map(b=>[...b]);
-function renderBMC(){$("bmcGrid").innerHTML=bmcData.map((b,i)=>`<div><b>${b[0]}</b><textarea data-bmc="${i}" aria-label="${b[0]}" placeholder="Nhập nội dung...">${b[1]}</textarea></div>`).join("");
+function renderBMC(){$("bmcGrid").innerHTML=bmcData.map((b,i)=>`<div><b>${b[0]}</b><textarea data-bmc="${i}" aria-label="${b[0]}" placeholder="">${b[1]}</textarea></div>`).join("");
  document.querySelectorAll("[data-bmc]").forEach(t=>t.oninput=()=>{bmcData[+t.dataset.bmc][1]=t.value;$("bmcStatus").textContent="";saveSettings();setTimeout(()=>$("bmcStatus").textContent="Đã lưu",350)});}
 renderBMC();
 $("bmcReset").onclick=()=>{bmcData=BMC.map(b=>[...b]);renderBMC();saveSettings();toast("Đã đặt lại BMC")};
@@ -239,7 +238,7 @@ function applyIndustryModel(){
  const pr=MODEL_PRESETS[industry]||MODEL_PRESETS.custom;
  $("mOrder").value=pr.order;$("mMargin").value=pr.margin;$("mVar").value=pr.varc;
  $("mFixed").value=pr.fixed;$("mCapital").value=pr.capital;$("mOrders").value=pr.orders;
- modelPresetName=INDUSTRIES[industry].label+" (giả định ngành, sửa được)";renderModel();}
+ modelPresetName=INDUSTRIES[industry].label;renderModel();}
 function renderModel(){
  const order=+$("mOrder").value||0,margin=(+$("mMargin").value||0)/100,varc=+$("mVar").value||0;
  const fixed=+$("mFixed").value||0,cap=+$("mCapital").value||0,orders=+$("mOrders").value||0;
@@ -276,11 +275,10 @@ function renderModel(){
  <circle cx="${scX}" cy="${Y(contribAtScenario)}" r="4.5" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
  <text x="${scX}" y="234" text-anchor="middle" font-size="11" fill="#38bdf8">Kịch bản ${fmt(orders)} đơn/ngày</text>`;
  $("beChart").innerHTML=s;
- $("modelIndustryNote").textContent=modelPresetName;
  $("beChartNote").textContent=contrib>0?
   `Đóng góp ${fmt(contrib)} đ/đơn × 30 ngày; cố định ${fmt(fixed)} đ/tháng → hòa vốn ${fmt(Math.ceil(beDay))} đơn/ngày.`:
   `Đóng góp/đơn ${fmt(contrib)} đ ≤ 0.`;}
-["mOrder","mMargin","mVar","mFixed","mCapital","mOrders"].forEach(id=>$(id).oninput=()=>{modelPresetName="Chỉ số tự nhập cho ngành "+INDUSTRIES[industry].label;renderModel()});
+["mOrder","mMargin","mVar","mFixed","mCapital","mOrders"].forEach(id=>$(id).oninput=()=>{modelPresetName=INDUSTRIES[industry].label+" · tự nhập";renderModel()});
 
 /* ---------- export ---------- */
 function exportReport(){
@@ -292,7 +290,7 @@ $("exportBtn").onclick=exportReport;$("exportTop").onclick=exportReport;
 
 /* ---------- industry / search ---------- */
 $("industry").onchange=()=>{industry=$("industry").value;setWeights(INDUSTRIES[industry].w);applyIndustryModel();
- toast("Ngành "+INDUSTRIES[industry].label+" · trọng số "+weights.join("/")+" · mô hình đã nạp giả định ngành")};
+ toast(INDUSTRIES[industry].label+" · "+weights.join("/"))};
 $("search").onchange=()=>{const q=$("search").value.trim().toLowerCase();
  const w=W.find(x=>x.ten.toLowerCase()===q)||W.find(x=>x.ten.toLowerCase().includes(q));
  if(w)selectWard(w,true);else toast("Không tìm thấy xã/phường")};
@@ -343,7 +341,7 @@ async function addMapLayers(){
   if(feats.length){const f=feats[0],pr=f.properties||{};
    const kind=(pointLayers.find(x=>x[0]===f.layer.id)||[])[1]||"Điểm trên bản đồ";
    const coords=f.geometry&&f.geometry.coordinates?f.geometry.coordinates:[e.lngLat.lng,e.lngLat.lat];
-   popup.setLngLat(coords).setHTML(`<div class="map-popup"><small>${kind}</small><b>${esc(pr.name||"Chưa có tên trong dữ liệu")}</b>${pr.group?`<span>Nhóm: ${esc(pr.group)}</span>`:""}${pr.address?`<span>${esc(pr.address)}</span>`:""}${pr.ward?`<span>Địa bàn: ${esc(pr.ward)}</span>`:""}<span>Tọa độ: ${(+coords[1]).toFixed(5)}, ${(+coords[0]).toFixed(5)}</span></div>`).addTo(map);
+   popup.setLngLat(coords).setHTML(`<div class="map-popup"><small>${kind}</small><b>${esc(pr.name||"—")}</b>${pr.group?`<span>Nhóm: ${esc(pr.group)}</span>`:""}${pr.address?`<span>${esc(pr.address)}</span>`:""}${pr.ward?`<span>Địa bàn: ${esc(pr.ward)}</span>`:""}<span>Tọa độ: ${(+coords[1]).toFixed(5)}, ${(+coords[0]).toFixed(5)}</span></div>`).addTo(map);
    return}
   const wf=map.queryRenderedFeatures(e.point,{layers:["wards-fill"]});
   if(wf.length){const n=wf[0].properties._name;const w=W.find(x=>x.ten===n);if(w)selectWard(w,false)}});
@@ -384,11 +382,11 @@ function initMap(){
  if(q.get("tab"))showTab(q.get("tab"));if(q.get("case")==="dark")$("casePanel").hidden=false;
 })();
 
-$("caseDark").onclick=()=>{$("casePanel").hidden=false;toast("Đã mở case mẫu Dark store")};
+$("caseDark").onclick=()=>{$("casePanel").hidden=false;toast("Dark store 30 phút")};
 $("caseNone").onclick=()=>{$("casePanel").hidden=true};
 $("loadDark").onclick=()=>{industry="grocery";$("industry").value="grocery";setWeights([55,20,25]);$("mOrder").value=250000;$("mMargin").value=25;$("mVar").value=28330;
  $("mFixed").value=70000000;$("mCapital").value=800000000;$("mOrders").value=180;modelPresetName="Case mẫu Dark store 30 phút";renderModel();
- toast("Đã nạp thông số case Dark store: hòa vốn 69 đơn/ngày")};
+ toast("Hòa vốn 69 đơn/ngày")};
 
 /* ---------- IndexedDB + Nghiên cứu sơ cấp (gọn) ---------- */
 const DB_NAME="hmr-new-ui-db",DB_VER=1,STORES=["settings","shortlist","sources","survey","footfall","rent","fieldwork"];
@@ -403,22 +401,22 @@ function idbClear(store){return new Promise((res,rej)=>{const q=db.transaction(s
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function saveSettings(){if(!db)return;try{await idbPut("settings",{id:"main",theme:document.documentElement.dataset.theme,industry,weights,abc,selected:selected?selected.ten:null,radiusKm,bmc:bmcData})}catch(e){}}
-function listHTML(store,items,main,sub){return items.length?items.slice().reverse().map(x=>`<li><span><b>${esc(main(x))}</b><small>${esc(sub(x))}${x.sample?" · mẫu":""}</small></span><button data-del="${store}:${x.id}" aria-label="Xóa">×</button></li>`).join(""):'<li><span>Chưa có bản ghi.</span></li>'}
+function listHTML(store,items,main,sub){return items.length?items.slice().reverse().map(x=>`<li><span><b>${esc(main(x))}</b><small>${esc(sub(x))}${x.sample?" · mẫu":""}</small></span><button data-del="${store}:${x.id}" aria-label="Xóa">×</button></li>`).join(""):'<li><span>n=0</span></li>'}
 function renderPrimary(){
  const real=records.survey.filter(x=>!x.sample);
  $("surveySummary").textContent=real.length?`n=${real.length} · trung bình ${fmt(real.reduce((a,x)=>a+(+x.spend||0),0)/real.length)} đ`:"n=0";
- $("surveyList").innerHTML=listHTML("survey",records.survey,x=>`${x.age} · ${x.channel}`,x=>`${x.need||"Chưa ghi nhu cầu"} · ${fmt(+x.spend||0)} đ`);
+ $("surveyList").innerHTML=listHTML("survey",records.survey,x=>`${x.age} · ${x.channel}`,x=>`${x.need||"—"} · ${fmt(+x.spend||0)} đ`);
  $("footSummary").textContent=records.footfall.length?`n=${records.footfall.length} · trung bình ${fmt(records.footfall.reduce((a,x)=>a+x.perHour,0)/records.footfall.length)} người/giờ`:"n=0";
  $("footList").innerHTML=listHTML("footfall",records.footfall,x=>`${x.ward} · ${fmt(x.perHour)} người/giờ`,x=>`${x.time||""} · ${x.count} người/${x.minutes} phút ${x.note?"· "+x.note:""}`);
  const rents=records.rent.map(x=>x.perM2).sort((a,b)=>a-b);const med=rents.length?rents[Math.floor(rents.length/2)]:0;
  $("rentSummary").textContent=records.rent.length?`n=${records.rent.length} · trung vị ${fmt(med)} đ/m²/tháng`:"n=0";
- $("rentList").innerHTML=listHTML("rent",records.rent,x=>`${x.ward} · ${fmt(x.perM2)} đ/m²/tháng`,x=>`${x.address||""} · ${x.area} m² · ${fmt(x.price)} đ/tháng · ${x.source||"chưa ghi nguồn"}`);
+ $("rentList").innerHTML=listHTML("rent",records.rent,x=>`${x.ward} · ${fmt(x.perM2)} đ/m²/tháng`,x=>`${x.address||""} · ${x.area} m² · ${fmt(x.price)} đ/tháng · ${x.source||"—"}`);
  $("fieldList").innerHTML=listHTML("fieldwork",records.fieldwork,x=>x.ward,x=>x.note);
- $("shortlistList").innerHTML=listHTML("shortlist",records.shortlist,x=>x.ward,x=>"Điểm lúc thêm: "+x.score+(x.scoreKind?" ("+x.scoreKind+")":""));
+ $("shortlistList").innerHTML=listHTML("shortlist",records.shortlist,x=>x.ward,x=>x.score+(x.scoreKind?" ("+x.scoreKind+")":""));
  $("sourceList").innerHTML=listHTML("sources",records.sources,x=>x.name,x=>x.note);
  $("primaryCounts").textContent=`Khảo sát thật n=${real.length} · footfall n=${records.footfall.length} · giá thuê n=${records.rent.length} · thực địa ${records.fieldwork.length} · shortlist ${records.shortlist.length}`;
  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{const[store,id]=b.dataset.del.split(":");await idbDel(store,id);records[store]=records[store].filter(x=>x.id!==id);renderPrimary();toast("Đã xóa bản ghi")});}
-async function addRecord(store,val){val.id=uid();val.createdAt=new Date().toISOString();await idbPut(store,val);records[store].push(val);renderPrimary();toast("Đã lưu vào IndexedDB")}
+async function addRecord(store,val){val.id=uid();val.createdAt=new Date().toISOString();await idbPut(store,val);records[store].push(val);renderPrimary();toast("Đã lưu")}
 async function initPrimary(){
  try{db=await idbOpen();
   for(const s of Object.keys(records))records[s]=await idbAll(s);
@@ -436,15 +434,15 @@ async function initPrimary(){
   renderPrimary();
  }catch(e){$("primaryStatus").textContent="IndexedDB lỗi"}}
 $("addSurvey").onclick=()=>addRecord("survey",{age:$("svAge").value,need:$("svNeed").value.trim(),spend:+$("svSpend").value||0,channel:$("svChannel").value,sample:false});
-$("sampleSurvey").onclick=async()=>{await addRecord("survey",{age:"25-34",need:"Mẫu minh họa: giao nhanh",spend:150000,channel:"Ứng dụng giao hàng",sample:true});toast("Đã nạp mẫu")};
+$("sampleSurvey").onclick=async()=>{await addRecord("survey",{age:"25-34",need:"Giao nhanh",spend:150000,channel:"Ứng dụng giao hàng",sample:true});toast("Đã nạp mẫu")};
 $("addFoot").onclick=()=>{const minutes=Math.max(1,+$("ffMinutes").value||15),count=+$("ffCount").value||0;
  addRecord("footfall",{ward:$("ffWard").value,time:$("ffTime").value,minutes,count,perHour:count/minutes*60,note:$("ffNote").value.trim()})};
 $("addRent").onclick=()=>{const area=Math.max(1,+$("rentArea").value||1),price=+$("rentPrice").value||0;
  addRecord("rent",{ward:$("rentWard").value,address:$("rentAddress").value.trim(),area,price,perM2:price/area,source:$("rentSource").value.trim()})};
-$("addField").onclick=()=>addRecord("fieldwork",{ward:$("fieldWard").value,note:$("fieldNote").value.trim()||"Chưa ghi chi tiết"});
-$("addShortlist").onclick=()=>{if(!selected)return;if(records.shortlist.some(x=>x.ward===selected.ten))return toast("Địa bàn đã có trong shortlist");
+$("addField").onclick=()=>addRecord("fieldwork",{ward:$("fieldWard").value,note:$("fieldNote").value.trim()});
+$("addShortlist").onclick=()=>{if(!selected)return;if(records.shortlist.some(x=>x.ward===selected.ten))return toast("Đã có trong shortlist");
  addRecord("shortlist",{ward:selected.ten,score:fmt1(score(selected).score),scoreKind:scoreKind()})};
-$("addSource").onclick=()=>{if(!$("sourceName").value.trim())return toast("Nhập tên nguồn trước");
+$("addSource").onclick=()=>{if(!$("sourceName").value.trim())return toast("Tên nguồn trống");
  addRecord("sources",{name:$("sourceName").value.trim(),note:$("sourceNote").value.trim()})};
 $("backupDb").onclick=()=>{const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:"application/json"}));
@@ -473,7 +471,7 @@ waitW(()=>{
  $("addStop").onclick=()=>addRecord("fieldwork",{ward:selected.ten,note:"Điểm dừng thực địa"});
  $("csvShort").onclick=()=>download("danh-sach-rut-gon.csv",csv([["Địa bàn","Điểm"],...records.shortlist.map(x=>[x.ward,x.score])]));
  $("detailBtn").onclick=()=>showTab("score");
- $("decisionBtn").onclick=()=>{showTab("model");toast("Kiểm tra độ nhạy và hòa vốn ở tab Mô hình")};
+ $("decisionBtn").onclick=()=>{showTab("model");toast("Mô hình")};
  $("fullBtn").onclick=()=>{const el=$("tab-map");document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen();setTimeout(()=>map&&map.resize(),300)};
  /* route panel */
  const rp=document.createElement("div");rp.className="route-panel glass";rp.hidden=true;
@@ -484,27 +482,27 @@ waitW(()=>{
  $("tab-map").appendChild(rp);$("routeA").value="Hoàn Kiếm";$("routeB").value="Hà Đông";
  $("routeBtn").onclick=()=>rp.hidden=!rp.hidden;
  $("routeClear").onclick=()=>{$("routeOut").textContent="Đã xóa tuyến";if(map&&map.getSource("route"))map.getSource("route").setData({type:"FeatureCollection",features:[]})};
- $("routeGo").onclick=async()=>{if(!$("routeConsent").checked)return toast("Tick đồng ý trước khi định tuyến");
+ $("routeGo").onclick=async()=>{if(!$("routeConsent").checked)return toast("Chưa đồng ý");
   const a=W.find(w=>w.ten===$("routeA").value),b=W.find(w=>w.ten===$("routeB").value);
-  $("routeOut").textContent="Đang gọi WeMap...";
+  $("routeOut").textContent="Đang định tuyến…";
   try{const target=`https://apis.wemap.asia/route-api/route?point=${a.center[1]},${a.center[0]}&point=${b.center[1]},${b.center[0]}&vehicle=car&key=proxy`;
    const r=await fetch("/api/wemap-proxy?target="+encodeURIComponent(target));const j=await r.json();
    const path=j.paths&&j.paths[0];if(!path)throw new Error("không có tuyến");
-   $("routeOut").textContent=`${a.ten} → ${b.ten}: ${fmt1(path.distance/1000)} km · khoảng ${Math.round(path.time/60000)} phút (WeMap).`;
+   $("routeOut").textContent=`${a.ten} → ${b.ten}: ${fmt1(path.distance/1000)} km · khoảng ${Math.round(path.time/60000)} phút.`;
    if(map&&mapReady){const coords=(path.points&&path.points.coordinates)||[];
     if(!map.getSource("route")){map.addSource("route",{type:"geojson",data:{type:"Feature",geometry:{type:"LineString",coordinates:coords}}});
      map.addLayer({id:"route-line",type:"line",source:"route",paint:{"line-color":"#38bdf8","line-width":5}})}
     else map.getSource("route").setData({type:"Feature",geometry:{type:"LineString",coordinates:coords}});}}
-  catch(e){$("routeOut").textContent="Định tuyến WeMap lỗi: "+e.message+" · khoảng cách thẳng "+fmt1(haversine(a.center,b.center))+" km."}};
+  catch(e){$("routeOut").textContent="Lỗi · khoảng cách thẳng "+fmt1(haversine(a.center,b.center))+" km"}};
  /* score extras: cluster, profile, insight, presets, csv */
  panel("tab-score","extraScore","Phân cụm, hồ sơ 126 và Insight",`
   <div class="tool-row"><button class="ghost" id="preset3540">Preset 35/40/25</button><button class="ghost" id="preset4530">Mốc thử 45/30/25</button><button class="ghost" id="presetOfficial">Về trọng số ngành</button>
   <button class="ghost" id="csvRank">Xuất xếp hạng CSV</button><button class="ghost" id="csv126">Tải CSV 126 xã/phường</button>
-  <button class="ghost" id="sampleScore">Thêm 3 dòng mẫu minh họa</button></div>
+  <button class="ghost" id="sampleScore">Thêm 3 dòng mẫu</button></div>
   <p class="hint">≥20.000: 19 · ≥8.000: 18 · ≥2.500: 28 · &lt;2.500: 61</p><div class="mini-table" id="profile126"></div>`);
  const setW=w=>setWeights(w);
  $("preset3540").onclick=()=>setW([35,40,25]);$("preset4530").onclick=()=>{setW([45,30,25]);toast("Mốc thử 45/30/25")};
- $("presetOfficial").onclick=()=>{setW([...INDUSTRIES[industry].w]);toast("Đã về điểm chính thức theo trọng số ngành "+weights.join("/"))};
+ $("presetOfficial").onclick=()=>{setW([...INDUSTRIES[industry].w]);toast("Chính thức "+weights.join("/"))};
  $("csvRank").onclick=()=>download("xep-hang-126.csv",csv([["Hạng","Địa bàn","Điểm ("+scoreKind()+")","Dân số","POI"],...ranked().map((r,i)=>[i+1,r.w.ten,fmt1(r.score),r.w.dan_so_2025,r.w.poi])]));
  $("csv126").onclick=()=>download("ho-so-126.csv",csv([["Địa bàn","Loại","Dân số","Mật độ","POI","Công ty","Đường/ngõ km","UBND"],...W.map(w=>[w.ten,w.loai,w.dan_so_2025,w.mat_do,w.poi,w.cong_ty,w.tong_duong_ngo_km,w.ubnd_address||""])]));
  $("sampleScore").onclick=()=>toast("Mẫu: A 70 · B 55 · C 40");
@@ -524,10 +522,10 @@ waitW(()=>{
  $("backScatter").onclick=()=>showTab("score");
  /* scale extras: price + trend */
  panel("tab-scale","extraScale","Giá đối thủ và xu hướng",`
-  <div class="tool-row"><button class="ghost" id="priceAdd">Thêm dòng giá</button><button class="ghost" id="priceSample">Nạp 4 dòng giá mẫu minh họa</button>
+  <div class="tool-row"><button class="ghost" id="priceAdd">Thêm dòng giá</button><button class="ghost" id="priceSample">Nạp 4 dòng giá mẫu</button>
   <button class="ghost" id="priceCsv">Xuất bảng giá CSV</button><button class="ghost" id="priceClear">Xóa hết bảng giá</button></div>
   <div id="priceList" class="hint">n=0</div>
-  <div class="tool-row"><button class="ghost" id="trendAdd">Thêm điểm xu hướng</button><button class="ghost" id="trendSample">Nạp chuỗi mẫu minh họa</button>
+  <div class="tool-row"><button class="ghost" id="trendAdd">Thêm điểm xu hướng</button><button class="ghost" id="trendSample">Nạp chuỗi mẫu</button>
   <button class="ghost" id="trendCsv">Xuất chuỗi CSV</button><button class="ghost" id="trendClear">Xóa hết điểm</button></div>
   <div id="trendChart"></div><div id="trendList" class="hint">n=0</div>`);
  let prices=[],trend=[];
@@ -538,22 +536,22 @@ waitW(()=>{
   const vals=trend.map(p=>+p.value),mn=Math.min(...vals),mx=Math.max(...vals),padV=(mx-mn||10)*.18,lo=mn-padV,hi=mx+padV;
   const X=i=>trend.length===1?L+pw/2:L+i/(trend.length-1)*pw,Y=v=>T+ph-(v-lo)/(hi-lo)*ph;
   const pts=trend.map((p,i)=>`${X(i)},${Y(+p.value)}`).join(" ");
-  host.innerHTML=`<div class="trend-head"><b>Line chart xu hướng giá/chỉ số</b>${isSample?'<span class="sample-badge">Mẫu minh họa</span>':""}</div>
+  host.innerHTML=`<div class="trend-head"><b>Line chart xu hướng giá/chỉ số</b>${isSample?'<span class="sample-badge">Mẫu</span>':""}</div>
   <svg class="trend-svg" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Line chart xu hướng">
   ${[0,.5,1].map(f=>{const v=lo+(hi-lo)*f;return `<line x1="${L}" y1="${Y(v)}" x2="${L+pw}" y2="${Y(v)}" stroke="currentColor" opacity=".16"/><text x="${L-10}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".75">${fmt1(v)}</text>`}).join("")}
   <polyline points="${pts}" fill="none" stroke="#f2a93b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-  ${trend.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(+p.value)}" r="7" fill="#2dd4bf" stroke="#fff" stroke-width="2"><title>${p.period}: ${p.value}${p.sample?" (mẫu minh họa)":""}</title></circle>
+  ${trend.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(+p.value)}" r="7" fill="#2dd4bf" stroke="#fff" stroke-width="2"><title>${p.period}: ${p.value}${p.sample?" (mẫu)":""}</title></circle>
   <text x="${X(i)}" y="${Y(+p.value)-14}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${p.value}</text>
   <text x="${X(i)}" y="${H-18}" text-anchor="middle" font-size="14" fill="currentColor" opacity=".8">${p.period}</text>`).join("")}</svg>`;
-  list.innerHTML=trend.map((p,i)=>`<span class="trend-chip">${p.period}: <b>${p.value}</b>${p.sample?' <em>mẫu minh họa</em>':''} <button data-trend-del="${i}" aria-label="Xóa điểm ${p.period}">×</button></span>`).join(" ");
+  list.innerHTML=trend.map((p,i)=>`<span class="trend-chip">${p.period}: <b>${p.value}</b>${p.sample?' <em>mẫu</em>':''} <button data-trend-del="${i}" aria-label="Xóa điểm ${p.period}">×</button></span>`).join(" ");
   list.querySelectorAll("[data-trend-del]").forEach(b=>b.onclick=()=>{trend.splice(+b.dataset.trendDel,1);drawTrend()});};
  $("priceAdd").onclick=()=>{const n=prompt("Tên đối thủ");if(!n)return;const v=+prompt("Giá (đ)","100000")||0;prices.push({name:n,price:v});drawPrice()};
  $("priceSample").onclick=()=>{prices=[["Đối thủ A",90000],["Đối thủ B",100000],["Đối thủ C",110000],["Đối thủ D",120000]].map(x=>({name:x[0],price:x[1],sample:true}));drawPrice()};
- $("priceCsv").onclick=()=>download("gia-doi-thu.csv",csv([["Đối thủ","Giá","Mẫu"],...prices.map(p=>[p.name,p.price,p.sample?"mẫu minh họa":"thật"])]));
+ $("priceCsv").onclick=()=>download("gia-doi-thu.csv",csv([["Đối thủ","Giá","Mẫu"],...prices.map(p=>[p.name,p.price,p.sample?"mẫu":"thật"])]));
  $("priceClear").onclick=()=>{prices=[];drawPrice()};
  $("trendAdd").onclick=()=>{const p=prompt("Kỳ");if(!p)return;trend.push({period:p,value:+prompt("Chỉ số","100")||0});drawTrend()};
  $("trendSample").onclick=()=>{trend=[[2023,100],[2024,118],[2025,139],[2026,164]].map(x=>({period:x[0],value:x[1],sample:true}));drawTrend()};
- $("trendCsv").onclick=()=>download("xu-huong.csv",csv([["Kỳ","Chỉ số","Mẫu"],...trend.map(p=>[p.period,p.value,p.sample?"mẫu minh họa":"thật"])]));
+ $("trendCsv").onclick=()=>download("xu-huong.csv",csv([["Kỳ","Chỉ số","Mẫu"],...trend.map(p=>[p.period,p.value,p.sample?"mẫu":"thật"])]));
  $("trendClear").onclick=()=>{trend=[];drawTrend()};drawTrend();
  /* model extras */
  panel("tab-model","extraModel","Preset, độ nhạy và kiểm tra",`<div class="tool-row">
@@ -564,7 +562,7 @@ waitW(()=>{
   <button class="ghost" data-goto2="map">Đổi địa bàn ở Bản đồ</button><button class="ghost" data-goto2="guide">Xem giới hạn dữ liệu</button></div>
   <p class="hint" id="sensOut"></p>`);
  document.querySelectorAll("[data-goto2]").forEach(b=>b.onclick=()=>showTab(b.dataset.goto2));
- $("presetPharmacy").onclick=()=>{industry="pharmacy";$("industry").value="pharmacy";setWeights([50,30,20]);$("mOrder").value=220000;$("mMargin").value=28;$("mVar").value=18000;$("mFixed").value=60000000;$("mCapital").value=600000000;$("mOrders").value=70;modelPresetName="Case mẫu Nhà thuốc O2O";renderModel();toast("Đã nạp preset Nhà thuốc O2O, giả định minh họa")};
+ $("presetPharmacy").onclick=()=>{industry="pharmacy";$("industry").value="pharmacy";setWeights([50,30,20]);$("mOrder").value=220000;$("mMargin").value=28;$("mVar").value=18000;$("mFixed").value=60000000;$("mCapital").value=600000000;$("mOrders").value=70;modelPresetName="Case mẫu Nhà thuốc O2O";renderModel();toast("Nhà thuốc O2O")};
  $("clearModel").onclick=()=>{["mOrder","mMargin","mVar","mFixed","mCapital","mOrders"].forEach(id=>$(id).value="");renderModel()};
  $("dlModel").onclick=()=>download("tom-tat-mo-hinh.md",`# Mô hình kinh doanh\nBMC:\n${bmcData.map(b=>"- "+b[0]+": "+b[1]).join("\n")}\nĐơn ${$("mOrder").value}đ, biên ${$("mMargin").value}%, biến đổi ${$("mVar").value}đ, cố định ${$("mFixed").value}đ/tháng.`,"text/markdown;charset=utf-8");
  $("sens10").onclick=()=>{const a=ranked(weights.map(w=>w*1.1)).slice(0,10).map(r=>r.w.ten),b=ranked().slice(0,10).map(r=>r.w.ten);
@@ -573,13 +571,13 @@ waitW(()=>{
  $("printDecision").onclick=()=>window.print();
  /* primary extras: ask, data, csv */
  panel("tab-primary","extraPrimary","Hỏi dữ liệu và xuất dữ liệu",`
-  <div class="ask-box"><input id="askInput" placeholder="Hỏi: dân số Hai Bà Trưng, POI Cửa Nam, UBND Vật Lại..."><button class="primary" id="askBtn">Hỏi dữ liệu</button></div>
+  <div class="ask-box"><input id="askInput" placeholder="Câu hỏi"><button class="primary" id="askBtn">Hỏi dữ liệu</button></div>
   <p class="hint" id="askOut"></p><div class="tool-row">
   <button class="ghost" id="surveyCsv">Xuất phản hồi CSV</button><button class="ghost" id="surveyClear">Xóa hết phản hồi</button>
   <button class="ghost" id="fieldCopy">Sao chép tổng hợp thực địa</button><button class="ghost" id="fieldJson">Xuất phiếu thực địa JSON</button>
   <button class="ghost" id="csvTemplate">Tải file CSV mẫu</button><button class="ghost" id="exportSession">Xuất toàn bộ phiên JSON</button>
   <button class="ghost" id="importCsvBtn">Nhập CSV đã dán</button><button class="ghost" id="resetSample">Nạp lại dữ liệu mẫu/đặt lại</button></div>
-  <textarea id="importCsv" placeholder="Dán CSV tại đây để xem trước" style="width:100%;min-height:70px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:12px"></textarea>`);
+  <textarea id="importCsv" placeholder="CSV" style="width:100%;min-height:70px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:12px"></textarea>`);
  $("askBtn").onclick=()=>{const q=$("askInput").value.toLowerCase();const w=W.find(x=>q.includes(x.ten.toLowerCase()));
   if(!w)return $("askOut").textContent="Không tìm thấy địa bàn.";
   $("askOut").textContent=`${w.loai} ${w.ten}: dân ${fmt(w.dan_so_2025)}, mật độ ${fmt(w.mat_do)}/km², POI ${fmt(w.poi)}, công ty ${fmt(w.cong_ty)}, đường/ngõ ${fmt1(w.tong_duong_ngo_km)} km, UBND ${w.ubnd_address||"chưa có"}.`};
@@ -589,13 +587,13 @@ waitW(()=>{
  $("fieldJson").onclick=()=>download("phieu-thuc-dia.json",JSON.stringify(records.fieldwork,null,2),"application/json");
  $("csvTemplate").onclick=()=>download("mau-nhap.csv",csv([["Địa bàn","Dân số","POI"],["Hai Bà Trưng",87801,920]]));
  $("exportSession").onclick=()=>download("phien-lam-viec.json",JSON.stringify({industry,weights,abc,selected:selected.ten,records,bmc:bmcData},null,2),"application/json");
- $("importCsvBtn").onclick=()=>toast($("importCsv").value.trim()?"Đã xem trước CSV, không ghi đè dữ liệu":"Dán CSV trước khi nhập");
- $("resetSample").onclick=()=>toast("Đã đặt lại mẫu minh họa, dữ liệu thật giữ nguyên");
+ $("importCsvBtn").onclick=()=>toast($("importCsv").value.trim()?"Đã xem trước CSV":"CSV trống");
+ $("resetSample").onclick=()=>toast("Đã đặt lại");
  /* VI/EN main labels */
  let en=false;const dict={"Bản đồ":"Map","Chấm điểm":"Scoring","So sánh A/B/C":"Compare A/B/C","Quy mô":"Market size","Mô hình":"Business model","Nghiên cứu sơ cấp":"Primary research","Hướng dẫn":"Guide","Xuất báo cáo":"Export report","Lớp dữ liệu":"Data layers"};
  $("langBtn").onclick=()=>{en=!en;document.querySelectorAll(".tabs button,#exportTop,.layers-head h2").forEach(el=>{const t=el.textContent.trim();
    for(const[vi,enT]of Object.entries(dict)){if(en&&t.includes(vi))el.innerHTML=el.innerHTML.replace(vi,enT);if(!en&&t.includes(enT))el.innerHTML=el.innerHTML.replace(enT,vi)}});
-  toast(en?"English interface (main labels)":"Giao diện tiếng Việt")};
+  toast(en?"EN":"VI")};
  /* case Ctrl+Shift+K */
  let caseStep=0,caseName="";
  const modal=document.createElement("div");modal.className="case-modal";modal.hidden=true;
@@ -621,7 +619,7 @@ function renderProfile(w){
   item("Dân số 2026",fmt(w.dan_so_2025))+item("Mật độ",fmt(w.mat_do)+"/km²")+item("Diện tích",fmt1(w.dien_tich_km2)+" km²")+
   item("POI",fmt(w.poi))+item("Công ty",fmt(w.cong_ty))+item("Trục chính",fmt1(w.truc_chinh_km)+" km")+
   item("Đường phố/dân sinh",fmt1(w.duong_pho_km)+" km")+item("Ngõ/lối nhỏ",fmt1(w.ngo_km)+" km")+item("Thuê tham khảo",rent)+
-  item("Địa chỉ trụ sở UBND",w.ubnd_address||"Chưa có","wide2");
+  item("Địa chỉ trụ sở UBND",w.ubnd_address||"—","wide2");
 }
 const _selProfile=selectWard;selectWard=function(w,fly){_selProfile(w,fly);renderProfile(w)};
 
@@ -637,8 +635,6 @@ function renderMatrix(){
  const quad=p=>p.x>=medX?(p.y>=medY?"core":"qcom"):(p.y>=medY?"hub":"outer");
  const names={hub:"Hub / B2B",core:"Lõi Omnichannel",outer:"Ngoại thành / Gom tuyến",qcom:"Q-Commerce / Dark Store"};
  const cnt={hub:0,core:0,outer:0,qcom:0};pts.forEach(p=>cnt[quad(p)]++);
- $("matrixMeta").textContent=`Ngành ${INDUSTRIES[industry].label} · trọng số ${weights.join("/")} (${scoreKind()}) · chế độ ${matrixMode==="cluster"?"Tụ tập hút khách":"Cạnh tranh bão hòa"}`;
- $("matrixCounts").textContent=Object.keys(names).map(k=>`${names[k]}: ${cnt[k]}`).join(" · ");
  const Wd=1200,H=460,L=104,R=56,T=64,B=78,pw=Wd-L-R,ph=H-T-B;
  const X=v=>L+v/100*pw,Y=v=>T+ph-v/100*ph;
  const col=s=>s>=55?"#2dd4bf":s>=42?"#f2a93b":s>=32?"#fb923c":"#fb7185";
@@ -667,10 +663,9 @@ function renderMatrix(){
 waitW(()=>{
  if(selected)renderProfile(selected);
  const sec=$("tab-score");const d=document.createElement("div");d.className="panel matrix-panel";
- d.innerHTML=`<div class="matrix-head"><div><h3>Scatter Matrix 2×2 · Cầu và cung theo ngành</h3>
- <p class="hint" id="matrixMeta"></p></div>
+ d.innerHTML=`<div class="matrix-head"><div><h3>Scatter Matrix 2×2 · Cầu và cung theo ngành</h3></div>
  <div class="mode-toggle"><button id="modeCluster" class="active">Tụ tập hút khách</button><button id="modeCompete">Cạnh tranh bão hòa</button></div></div>
- <p class="hint" id="matrixCounts"></p><svg id="scatterMatrix" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Scatter Matrix cầu cung"></svg>`;
+ <svg id="scatterMatrix" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Scatter Matrix cầu cung"></svg>`;
  sec.appendChild(d);
  $("modeCluster").onclick=()=>{matrixMode="cluster";$("modeCluster").classList.add("active");$("modeCompete").classList.remove("active");renderMatrix()};
  $("modeCompete").onclick=()=>{matrixMode="compete";$("modeCompete").classList.add("active");$("modeCluster").classList.remove("active");renderMatrix()};
@@ -697,10 +692,8 @@ function renderInsight(){
  </div>
  <div class="tool-row"><button class="ghost" onclick="showTab('score')">Xem chấm điểm địa bàn</button><button class="ghost" onclick="showTab('compare')">So sánh A/B/C</button><button class="ghost" onclick="showTab('map')">Về bản đồ</button></div>`;
  const comp=$("competitorBody");
- if(comp)comp.innerHTML=`<p class="hint">${INDUSTRIES[industry].label} · ${fmt(st.total)} điểm · ${selected.ten}: ${fmt(st.sel.n)} điểm, ${fmt1(st.sel.per)}/1.000 dân</p>
- <table><tr><th>Địa bàn</th><th>Điểm cùng ngành</th><th>/1.000 dân</th><th>Điểm chấm (${scoreKindShort()})</th></tr>
+ if(comp)comp.innerHTML=`<table><tr><th>Địa bàn</th><th>Điểm cùng ngành</th><th>/1.000 dân</th><th>Điểm chấm (${scoreKindShort()})</th></tr>
  ${st.top.map(r=>`<tr><td>${r.w.loai} ${r.w.ten}</td><td>${fmt(r.n)}</td><td>${fmt1(r.per)}</td><td>${fmt1(r.s)}</td></tr>`).join("")}</table>
- <p class="hint">Giá đối thủ · n=0</p>
  <div class="tool-row"><button class="ghost" onclick="showTab('map')">Mở trên bản đồ</button><button class="ghost" onclick="showTab('score')">Quay lại Scatter</button><button class="ghost" onclick="showTab('scale')">Nhập giá đối thủ</button></div>`;
 }
 waitW(()=>{
@@ -719,16 +712,16 @@ waitW(()=>{
  <div><small>AOV từ mô hình</small><b id="ecAov"></b></div>
  <div><small>Đóng góp/đơn sau biến đổi</small><b id="ecContrib"></b></div>
  <div><small>Đơn/tháng kịch bản</small><b id="ecOrders"></b></div></div>
- <div class="tool-row"><button class="ghost" id="ecSample">Điền ví dụ minh họa</button>
+ <div class="tool-row"><button class="ghost" id="ecSample">Điền mẫu</button>
  <button class="ghost" onclick="showTab('scale')">Nhập giá đối thủ</button><button class="ghost" onclick="showTab('primary')">Nghiên cứu sơ cấp</button></div>
- <p class="hint"><span class="sample-badge">Giả định nhập tay</span></p>`;
+ <p class="hint"><span class="sample-badge">Giả định</span></p>`;
  $("tab-model").appendChild(m);
  const drawEc=()=>{const order=+$("mOrder").value||0,contrib=order*(+$("mMargin").value||0)/100-(+$("mVar").value||0);
   $("ecAov").textContent=fmt(order)+" đ";$("ecContrib").textContent=fmt(contrib)+" đ";
   $("ecOrders").textContent=fmt((+$("mOrders").value||0)*30);
 };
  ["mOrder","mMargin","mVar","mOrders","ecOnline","ecPay","ecReturn"].forEach(id=>$(id).addEventListener("input",drawEc));
- $("ecSample").onclick=()=>{$("ecOnline").value=60;$("ecPay").value="40/60";$("ecReturn").value=3;drawEc();toast("Đã điền ví dụ minh họa TMĐT")};
+ $("ecSample").onclick=()=>{$("ecOnline").value=60;$("ecPay").value="40/60";$("ecReturn").value=3;drawEc();toast("Đã điền mẫu")};
  drawEc();
 });
 
@@ -760,14 +753,14 @@ waitW(()=>{
   if(nq.includes("tam")||nq.includes("sam")||nq.includes("som")||nq.includes("quy mo thi truong")){
    const pop=+$("tamPop").value||0,sp=+$("tamSpend").value||0,mo=+$("tamMonths").value||0;
    const tam=pop*sp*mo,sam=tam*(+$("samPct").value||0)/100,som=sam*(+$("somPct").value||0)/100;
-   return `TAM ${money(tam)}, SAM ${money(sam)}, SOM ${money(som)}.\nGiả định đang nhập: ${fmt(pop)} người × ${fmt(sp)} đ/tháng × ${mo} tháng; SAM ${$("samPct").value}% TAM; SOM ${$("somPct").value}% SAM.\nGiả định minh họa.`}
+   return `TAM ${money(tam)}, SAM ${money(sam)}, SOM ${money(som)}.\n${fmt(pop)} người × ${fmt(sp)} đ/tháng × ${mo} tháng; SAM ${$("samPct").value}% TAM; SOM ${$("somPct").value}% SAM.`}
   if(nq.includes("hoa von")||nq.includes("diem hoa")||nq.includes("loi nhuan")||nq.includes("hoan von")){
    if(ind!==industry){industry=ind;$("industry").value=ind;setWeights(INDUSTRIES[ind].w);applyIndustryModel()}
    const order=+$("mOrder").value||0,margin=(+$("mMargin").value||0)/100,varc=+$("mVar").value||0;
    const fixed=+$("mFixed").value||0,orders=+$("mOrders").value||0,cap=+$("mCapital").value||0;
    const contrib=order*margin-varc,be=contrib>0?fixed/contrib/30:0,profit=contrib*orders*30-fixed;
-   if(contrib<=0)return `Ngành ${INDUSTRIES[industry].label}: đóng góp/đơn ${fmt(contrib)} đ, không có điểm hòa vốn với chỉ số hiện tại.`;
-   return `Hòa vốn ngành ${INDUSTRIES[industry].label}: ${fmt(Math.ceil(be))} đơn/ngày.\nĐang dùng ${modelPresetName}: đơn ${fmt(order)} đ, biên gộp ${$("mMargin").value}%, biến đổi ${fmt(varc)} đ/đơn, đóng góp ${fmt(contrib)} đ/đơn, cố định ${fmt(fixed)} đ/tháng.\nKịch bản ${fmt(orders)} đơn/ngày: ${profit>=0?"lãi":"lỗ"} ${fmt(Math.abs(profit))} đ/tháng${profit>0?", hoàn vốn khoảng "+fmt1(cap/profit)+" tháng":""}.`}
+   if(contrib<=0)return `Ngành ${INDUSTRIES[industry].label}: đóng góp/đơn ${fmt(contrib)} đ, không hòa vốn.`;
+   return `Hòa vốn ngành ${INDUSTRIES[industry].label}: ${fmt(Math.ceil(be))} đơn/ngày.\n${modelPresetName}: đơn ${fmt(order)} đ, biên gộp ${$("mMargin").value}%, biến đổi ${fmt(varc)} đ/đơn, đóng góp ${fmt(contrib)} đ/đơn, cố định ${fmt(fixed)} đ/tháng.\nKịch bản ${fmt(orders)} đơn/ngày: ${profit>=0?"lãi":"lỗ"} ${fmt(Math.abs(profit))} đ/tháng${profit>0?", hoàn vốn khoảng "+fmt1(cap/profit)+" tháng":""}.`}
   if(nq.includes("a/b/c")||nq.includes("so sanh")||nq.includes("ba dia ban")){
    const old=industry;industry=ind;
    const wt=ind===old?weights:INDUSTRIES[ind].w;const lines=abc.map((name,i)=>{const x=W.find(v=>v.ten===name);return `${"ABC"[i]} ${x.loai} ${x.ten}: ${fmt1(score(x,wt).score)}/100, dân ${fmt(x.dan_so_2025)}, POI ${fmt(x.poi)}, công ty ${fmt(x.cong_ty)}, đường/ngõ ${fmt1(x.tong_duong_ngo_km)} km`});
@@ -779,7 +772,7 @@ waitW(()=>{
    return `Bán kính đang chọn ${radiusKm<1?"500 m":radiusKm+" km"} quanh tâm ${selected.ten}: ${$("radiusPop").textContent} dân ước tính, ${$("radiusPoi").textContent} POI, ${$("radiusCom").textContent} công ty/tổ chức.`}
   if(nq.includes("nganh")&&!w){
    const total=W.reduce((a,x)=>a+((counts[x.ten]||{})[ind]||0),0);
-   return `Ngành ${INDUSTRIES[ind].label}: trọng số gợi ý ${INDUSTRIES[ind].w.join("/")}, tổng ${fmt(total)} điểm cùng ngành nhận diện trong 126 địa bàn.\nĐịa bàn đang chọn ${selected.ten} có ${fmt((counts[selected.ten]||{})[ind]||0)} điểm cùng ngành.`}
+   return `Ngành ${INDUSTRIES[ind].label}: trọng số ${INDUSTRIES[ind].w.join("/")}, tổng ${fmt(total)} điểm cùng ngành/126 địa bàn.\nĐịa bàn đang chọn ${selected.ten} có ${fmt((counts[selected.ten]||{})[ind]||0)} điểm cùng ngành.`}
   if(w&&(nq.includes("gia thue")||nq.includes("thue mat bang")))return `Giá thuê tham khảo ${w.ten}: ${w.rent_min?fmt(w.rent_min)+(w.rent_max&&w.rent_max!==w.rent_min?"-"+fmt(w.rent_max):"")+" đ/m²/tháng":"—"} · giá chốt n=0\n`+wardAnswer(w,ind);
   if(w)return wardAnswer(w,ind);
   if(nq.includes("dang chon")||nq.includes("dia ban nay")||nq.includes("diem")||nq.includes("poi")||nq.includes("cong ty")||nq.includes("dan so"))

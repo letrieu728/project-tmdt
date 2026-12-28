@@ -107,7 +107,7 @@
     <div class="panel flow-panel"><h3>Xếp hạng 126 địa bàn <span id="rankScoreKind"></span></h3><ol id="rankList" class="rank-list"></ol></div>
     <div class="panel scatter-panel"><h3>Scatter nhu cầu – cạnh tranh</h3>
       <svg id="scatter" viewBox="0 0 640 460"></svg></div>
-    <div class="panel weight-panel"><h3>Trọng số ngành</h3><p class="hint" id="industryNote"></p>
+    <div class="panel weight-panel"><h3>Trọng số ngành</h3>
       <label>Dân cư <b id="wPopVal">55%</b><input type="range" id="wPop" min="0" max="100" value="55"></label>
       <label>Dịch vụ hiện có <b id="wSvcVal">20%</b><input type="range" id="wSvc" min="0" max="100" value="20"></label>
       <label>Tiếp cận <b id="wAccVal">25%</b><input type="range" id="wAcc" min="0" max="100" value="25"></label>
@@ -124,7 +124,7 @@
 </section>
 
 <section id="tab-scale" class="tabpanel page" hidden>
-  <div class="page-hero"><p class="eyebrow">04 · Quy mô thị trường</p><h2>TAM, SAM, SOM</h2><p class="lede"><span class="sample-badge">Giả định minh họa</span></p></div>
+  <div class="page-hero"><p class="eyebrow">04 · Quy mô thị trường</p><h2>TAM, SAM, SOM</h2><p class="lede"><span class="sample-badge">Giả định</span></p></div>
   <div class="scale-grid">
     <div class="panel"><h3>Giả định</h3>
       <label>Dân số mục tiêu <input type="number" id="tamPop" value="8807523"></label>
@@ -144,7 +144,7 @@
   <div class="panel case-panel" id="casePanel" hidden><h3>Case mẫu · Dark store 30 phút</h3><p class="hint" id="caseScores">Hai Bà Trưng 43,6 · Vật Lại 30,8 · Cửa Nam 34,5</p><button class="primary" id="loadDark">Nạp thông số case Dark store</button></div></div>
   <div class="model-grid">
     <div class="panel bmc"><h3>Business Model Canvas</h3><div class="bmc-grid" id="bmcGrid"></div><div class="row-btns" style="margin-top:14px"><button class="ghost" id="bmcReset">Đặt lại</button><span class="hint" id="bmcStatus"></span></div></div>
-    <div class="panel econ"><h3>Kinh tế đơn hàng</h3><p class="hint" id="modelIndustryNote"></p>
+    <div class="panel econ"><h3>Kinh tế đơn hàng</h3>
       <label>Giá trị đơn (đ) <input type="number" id="mOrder" value="200000"></label>
       <label>Biên gộp (%) <input type="number" id="mMargin" value="30"></label>
       <label>Chi phí biến đổi / đơn (đ) <input type="number" id="mVar" value="20000"></label>
@@ -166,17 +166,17 @@
   <div class="primary-grid">
     <div class="panel"><h3>Khảo sát khách hàng</h3><p class="hint" id="surveySummary">n=0</p>
       <label>Độ tuổi <select id="svAge"><option>18-24</option><option>25-34</option><option>35-44</option><option>45+</option></select></label>
-      <label>Nhu cầu chính <input id="svNeed" placeholder="Ví dụ: giao nhanh, giá tốt"></label>
+      <label>Nhu cầu chính <input id="svNeed" placeholder="Nhu cầu"></label>
       <label>Chi tiêu mỗi lần (đ) <input type="number" id="svSpend" min="0" placeholder="150000"></label>
       <label>Kênh mua <select id="svChannel"><option>Trực tiếp</option><option>Ứng dụng giao hàng</option><option>Sàn TMĐT</option><option>Điện thoại / nhắn tin</option></select></label>
-      <div class="row-btns"><button class="primary" id="addSurvey">Thêm phản hồi thật</button><button class="ghost" id="sampleSurvey">Nạp mẫu minh họa</button></div>
+      <div class="row-btns"><button class="primary" id="addSurvey">Thêm phản hồi thật</button><button class="ghost" id="sampleSurvey">Nạp mẫu</button></div>
       <ul class="record-list" id="surveyList"></ul></div>
     <div class="panel"><h3>Đếm lưu lượng (footfall)</h3><p class="hint" id="footSummary">n=0</p>
       <label>Địa bàn <select id="ffWard"></select></label>
       <label>Thời điểm <input type="datetime-local" id="ffTime"></label>
       <label>Số phút đếm <input type="number" id="ffMinutes" value="15" min="1"></label>
       <label>Số người qua <input type="number" id="ffCount" min="0" placeholder="120"></label>
-      <label>Ghi chú <input id="ffNote" placeholder="Giờ cao điểm, mưa, sự kiện…"></label>
+      <label>Ghi chú <input id="ffNote" placeholder="Ghi chú"></label>
       <button class="primary wide" id="addFoot">Thêm lần đếm thật</button>
       <ul class="record-list" id="footList"></ul></div>
     <div class="panel"><h3>Giá thuê mặt bằng</h3><p class="hint" id="rentSummary">n=0</p>
@@ -184,17 +184,17 @@
       <label>Địa chỉ / vị trí <input id="rentAddress" placeholder="Số nhà, đường"></label>
       <label>Diện tích (m²) <input type="number" id="rentArea" min="1" placeholder="80"></label>
       <label>Giá thuê / tháng (đ) <input type="number" id="rentPrice" min="0" placeholder="25000000"></label>
-      <label>Nguồn báo giá <input id="rentSource" placeholder="Chủ nhà, môi giới, tin đăng…"></label>
+      <label>Nguồn báo giá <input id="rentSource" placeholder="Nguồn"></label>
       <button class="primary wide" id="addRent">Thêm báo giá thật</button>
       <ul class="record-list" id="rentList"></ul></div>
     <div class="panel"><h3>Thực địa, shortlist và nguồn</h3>
       <label>Địa bàn thực địa <select id="fieldWard"></select></label>
-      <label>Ghi chép <input id="fieldNote" placeholder="Mặt tiền, chỗ đỗ xe, đối thủ gần…"></label>
+      <label>Ghi chép <input id="fieldNote" placeholder="Ghi chép"></label>
       <button class="primary wide" id="addField">Thêm ghi chép thực địa</button>
       <ul class="record-list" id="fieldList"></ul>
       <hr><button class="ghost wide" id="addShortlist">Thêm địa bàn đang chọn vào shortlist</button>
       <ul class="record-list" id="shortlistList"></ul>
-      <label>Tên nguồn <input id="sourceName" placeholder="Tên báo cáo / trang dữ liệu"></label>
+      <label>Tên nguồn <input id="sourceName" placeholder="Tên nguồn"></label>
       <label>Link hoặc ghi chú <input id="sourceNote" placeholder="https://…"></label>
       <button class="ghost wide" id="addSource">Lưu nguồn</button>
       <ul class="record-list" id="sourceList"></ul></div>
@@ -228,7 +228,7 @@
       <button data-q="Hòa vốn ngành đang chọn là bao nhiêu?">Hòa vốn</button>
       <button data-q="Top 5 địa bàn theo ngành đang chọn">Top 5 ngành</button>
     </div>
-    <form class="chat-form" id="chatForm"><input id="chatInput" autocomplete="off" placeholder="Hỏi: dân số Hoàn Kiếm, POI Cửa Nam, UBND Vật Lại…">
+    <form class="chat-form" id="chatForm"><input id="chatInput" autocomplete="off" placeholder="Câu hỏi">
     <button class="primary" type="submit">Gửi</button></form>
   </section>
   <button class="chat-fab" id="chatFab" aria-label="Mở chatbot hỏi dữ liệu"><span>✦</span>Hỏi dữ liệu</button>
