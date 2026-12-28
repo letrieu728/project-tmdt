@@ -297,42 +297,43 @@ $("search").onchange=()=>{const q=$("search").value.trim().toLowerCase();
 function refreshAll(){if(selected)selectWard(selected,false);renderRank();renderScatter();renderCompare();if(window.renderScoreExtras)window.renderScoreExtras()}
 
 /* ---------- map ---------- */
-async function gzJSON(url){const r=await fetch(url);const ds=new DecompressionStream("gzip");
- return JSON.parse(await new Response(r.body.pipeThrough(ds)).text())}
+async function fetchJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(url+" "+r.status);return r.json()}
+let boundariesPromise=null;
+function loadBoundaries(){if(!boundariesPromise)boundariesPromise=Promise.all([
+  fetchJSON("data/hanoi-city-boundary.geojson"),fetchJSON("data/hanoi-126-boundaries.geojson")])
+  .then(([city,wards])=>{const dens={};W.forEach(w=>dens[w.ten]=w.mat_do);
+   wardPolys=(wards.features||[]).map(f=>{const n=f.properties.ten||f.properties.name||"";let bbox=[180,90,-180,-90];
+    const walk=c=>{if(typeof c[0]==="number"){bbox[0]=Math.min(bbox[0],c[0]);bbox[1]=Math.min(bbox[1],c[1]);bbox[2]=Math.max(bbox[2],c[0]);bbox[3]=Math.max(bbox[3],c[1])}else c.forEach(walk)};
+    walk(f.geometry.coordinates);return{geom:f.geometry,bbox,density:dens[n]||0}});
+   (wards.features||[]).forEach(f=>{const n=f.properties.ten||f.properties.name||f.properties.TEN||"";
+    f.properties._name=n;f.properties._density=dens[n]||0});
+   updateRadius();return{city,wards}});
+ return boundariesPromise}
 function pointsFC(pts){return{type:"FeatureCollection",features:pts.map(p=>({type:"Feature",geometry:{type:"Point",coordinates:[p.x,p.y]},properties:{name:p.n,ward:p.w,group:p.g||""}}))}}
 async function addMapLayers(){
- const[city,wards,roadsMain,roadsAlley]=await Promise.all([
-  fetch("data/hanoi-city-boundary.geojson").then(r=>r.json()),
-  fetch("data/hanoi-126-boundaries.geojson").then(r=>r.json()),
-  gzJSON("data/processed/roads-main-lite.geojson.gz"),gzJSON("data/processed/roads-alley-lite.geojson.gz")]);
- const dens={};W.forEach(w=>dens[w.ten]=w.mat_do);
- wardPolys=(wards.features||[]).map(f=>{const n=f.properties.ten||f.properties.name||"";let bbox=[180,90,-180,-90];
-  const walk=c=>{if(typeof c[0]==="number"){bbox[0]=Math.min(bbox[0],c[0]);bbox[1]=Math.min(bbox[1],c[1]);bbox[2]=Math.max(bbox[2],c[0]);bbox[3]=Math.max(bbox[3],c[1])}else c.forEach(walk)};
-  walk(f.geometry.coordinates);return{geom:f.geometry,bbox,density:dens[n]||0}});updateRadius();
- (wards.features||[]).forEach(f=>{const n=f.properties.ten||f.properties.name||f.properties.TEN||"";
-  f.properties._name=n;f.properties._density=dens[n]||0});
- map.addSource("city",{type:"geojson",data:city});
- map.addSource("wards",{type:"geojson",data:wards});
- map.addSource("roadsMain",{type:"geojson",data:roadsMain});
- map.addSource("roadsAlley",{type:"geojson",data:roadsAlley});
- map.addSource("poi",{type:"geojson",data:pointsFC(poiPts)});
- map.addSource("companies",{type:"geojson",data:pointsFC(comPts)});
- map.addSource("radius",{type:"geojson",data:circlePoly(selected.center,radiusKm)});
- map.addSource("selected",{type:"geojson",data:selectedFeature(selected)});
- map.addSource("ubnd",{type:"geojson",data:{type:"FeatureCollection",features:W.filter(w=>w.ubnd_lon&&w.ubnd_lat).map(w=>({type:"Feature",geometry:{type:"Point",coordinates:[w.ubnd_lon,w.ubnd_lat]},properties:{name:"UBND "+w.loai+" "+w.ten,address:w.ubnd_address||"",ward:w.ten}}))}});
- map.addSource("wardLabels",{type:"geojson",data:{type:"FeatureCollection",features:W.map(w=>({type:"Feature",geometry:{type:"Point",coordinates:w.center},properties:{name:w.ten}}))}});
- map.addLayer({id:"wards-fill",type:"fill",source:"wards",paint:{"fill-color":["interpolate",["linear"],["get","_density"],0,"#134e4a",2500,"#0e7490",8000,"#f59e0b",20000,"#f97316",55000,"#dc2626"],"fill-opacity":.55}});
- map.addLayer({id:"radius-fill",type:"fill",source:"radius",paint:{"fill-color":"#f2a93b","fill-opacity":.14}});
- map.addLayer({id:"radius-line",type:"line",source:"radius",paint:{"line-color":"#f2a93b","line-width":2,"line-dasharray":[2,1.4]}});
- map.addLayer({id:"roads-alley",type:"line",source:"roadsAlley",paint:{"line-color":"#94a3b8","line-width":.7,"line-opacity":.7}});
- map.addLayer({id:"roads-main",type:"line",source:"roadsMain",paint:{"line-color":"#fbbf24","line-width":1.6,"line-opacity":.7}});
- map.addLayer({id:"wards-line",type:"line",source:"wards",paint:{"line-color":"#5eead4","line-width":1,"line-opacity":.9}});
- map.addLayer({id:"city-line",type:"line",source:"city",paint:{"line-color":"#f2a93b","line-width":2.6,"line-opacity":.95}});
- map.addLayer({id:"poi-circles",type:"circle",source:"poi",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,1.1,13,2.4],"circle-color":"#38bdf8","circle-opacity":.85}});
- map.addLayer({id:"company-circles",type:"circle",source:"companies",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,2.2,13,4.4],"circle-color":"#f2a93b","circle-stroke-color":"#fff","circle-stroke-width":.7,"circle-opacity":.9}});
- map.addLayer({id:"ubnd-circles",type:"circle",source:"ubnd",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,3,13,6],"circle-color":"#dc2626","circle-stroke-color":"#fff","circle-stroke-width":1.6,"circle-opacity":1}});
- map.addLayer({id:"ward-labels",type:"symbol",source:"wardLabels",minzoom:10.5,layout:{"text-field":["get","name"],"text-size":["interpolate",["linear"],["zoom"],10.5,10,13,13],"text-anchor":"center","text-allow-overlap":false},paint:{"text-color":"#ffffff","text-halo-color":"rgba(0,0,0,.75)","text-halo-width":1.4,"text-opacity":1}});
- map.addLayer({id:"selected-pin",type:"circle",source:"selected",paint:{"circle-radius":11,"circle-color":"#f2a93b","circle-stroke-color":"#fff","circle-stroke-width":3}});
+ const{city,wards}=await loadBoundaries();
+ const addSrc=(id,data)=>{if(map.getSource(id))map.getSource(id).setData(data);else map.addSource(id,{type:"geojson",data})};
+ const addLyr=l=>{if(!map.getLayer(l.id))map.addLayer(l)};
+ addSrc("city",city);
+ addSrc("wards",wards);
+ addSrc("poi",{type:"geojson",data:pointsFC(poiPts)});
+ addSrc("companies",{type:"geojson",data:pointsFC(comPts)});
+ addSrc("radius",{type:"geojson",data:circlePoly(selected.center,radiusKm)});
+ addSrc("selected",{type:"geojson",data:selectedFeature(selected)});
+ addSrc("ubnd",{type:"geojson",data:{type:"FeatureCollection",features:W.filter(w=>w.ubnd_lon&&w.ubnd_lat).map(w=>({type:"Feature",geometry:{type:"Point",coordinates:[w.ubnd_lon,w.ubnd_lat]},properties:{name:"UBND "+w.loai+" "+w.ten,address:w.ubnd_address||"",ward:w.ten}}))}});
+ addSrc("wardLabels",{type:"geojson",data:{type:"FeatureCollection",features:W.map(w=>({type:"Feature",geometry:{type:"Point",coordinates:w.center},properties:{name:w.ten}}))}});
+ addLyr({id:"wards-fill",type:"fill",source:"wards",paint:{"fill-color":["interpolate",["linear"],["get","_density"],0,"#134e4a",2500,"#0e7490",8000,"#f59e0b",20000,"#f97316",55000,"#dc2626"],"fill-opacity":.55}});
+ addLyr({id:"radius-fill",type:"fill",source:"radius",paint:{"fill-color":"#f2a93b","fill-opacity":.14}});
+ addLyr({id:"radius-line",type:"line",source:"radius",paint:{"line-color":"#f2a93b","line-width":2,"line-dasharray":[2,1.4]}});
+ addLyr({id:"roads-alley",type:"line",source:"roadsAlley",paint:{"line-color":"#94a3b8","line-width":.7,"line-opacity":.7}});
+ addLyr({id:"roads-main",type:"line",source:"roadsMain",paint:{"line-color":"#fbbf24","line-width":1.6,"line-opacity":.7}});
+ addLyr({id:"wards-line",type:"line",source:"wards",paint:{"line-color":"#5eead4","line-width":1,"line-opacity":.9}});
+ addLyr({id:"city-line",type:"line",source:"city",paint:{"line-color":"#f2a93b","line-width":2.6,"line-opacity":.95}});
+ addLyr({id:"poi-circles",type:"circle",source:"poi",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,1.1,13,2.4],"circle-color":"#38bdf8","circle-opacity":.85}});
+ addLyr({id:"company-circles",type:"circle",source:"companies",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,2.2,13,4.4],"circle-color":"#f2a93b","circle-stroke-color":"#fff","circle-stroke-width":.7,"circle-opacity":.9}});
+ addLyr({id:"ubnd-circles",type:"circle",source:"ubnd",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,3,13,6],"circle-color":"#dc2626","circle-stroke-color":"#fff","circle-stroke-width":1.6,"circle-opacity":1}});
+ addLyr({id:"ward-labels",type:"symbol",source:"wardLabels",minzoom:10.5,layout:{"text-field":["get","name"],"text-size":["interpolate",["linear"],["zoom"],10.5,10,13,13],"text-anchor":"center","text-allow-overlap":false},paint:{"text-color":"#ffffff","text-halo-color":"rgba(0,0,0,.75)","text-halo-width":1.4,"text-opacity":1}});
+ addLyr({id:"selected-pin",type:"circle",source:"selected",paint:{"circle-radius":11,"circle-color":"#f2a93b","circle-stroke-color":"#fff","circle-stroke-width":3}});
  const popup=new wemapgl.Popup({closeButton:true,closeOnClick:true,maxWidth:"320px",offset:10});
  const pointLayers=[["ubnd-circles","Ủy ban nhân dân"],["company-circles","Công ty / tổ chức"],["poi-circles","Điểm tiện ích (POI)"]];
  map.on("click",e=>{
@@ -349,7 +350,18 @@ async function addMapLayers(){
   map.on("mouseenter",id,()=>map.getCanvas().style.cursor="pointer");
   map.on("mouseleave",id,()=>map.getCanvas().style.cursor="")});
  applyLayers();updateRadius();
- $("mapStatus").textContent="";}
+ $("mapStatus").textContent="";
+ /* Lop duong/ngo nap rieng: loi file nay khong duoc lam hong cac lop con lai. */
+ Promise.allSettled([fetchJSON("data/processed/roads-main-lite.geojson"),
+   fetchJSON("data/processed/roads-alley-lite.geojson")]).then(([main,alley])=>{
+   if(!map||!mapReady)return;
+   if(alley.status==="fulfilled"){addSrc("roadsAlley",alley.value);
+    addLyr({id:"roads-alley",type:"line",source:"roadsAlley",paint:{"line-color":"#94a3b8","line-width":.7,"line-opacity":.7}})}
+   if(main.status==="fulfilled"){addSrc("roadsMain",main.value);
+    addLyr({id:"roads-main",type:"line",source:"roadsMain",paint:{"line-color":"#fbbf24","line-width":1.6,"line-opacity":.7}})}
+   /* dua diem/label len tren duong */
+   ["poi-circles","company-circles","ubnd-circles","ward-labels","selected-pin"].forEach(id=>{if(map.getLayer(id))map.moveLayer(id)});
+   applyLayers()});}
 function initMap(){
  const theme=document.documentElement.dataset.theme;
  const useProxy=location.protocol!=="file:";
@@ -378,7 +390,8 @@ function initMap(){
  $("wardList").innerHTML=W.map(w=>`<option value="${w.ten}">${w.loai} ${w.ten}</option>`).join("");
  renderLayers();selected=W.find(w=>w.ten==="Hai Bà Trưng");
  const q=new URLSearchParams(location.search);if(q.get("theme"))document.documentElement.dataset.theme=q.get("theme");
- selectWard(selected,false);renderCompare();renderScale();applyIndustryModel();initMap();
+ selectWard(selected,false);renderCompare();renderScale();applyIndustryModel();
+ loadBoundaries().catch(()=>{});initMap();
  if(q.get("tab"))showTab(q.get("tab"));if(q.get("case")==="dark")$("casePanel").hidden=false;
 })();
 
