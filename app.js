@@ -325,8 +325,6 @@ async function addMapLayers(){
  addLyr({id:"wards-fill",type:"fill",source:"wards",paint:{"fill-color":["interpolate",["linear"],["get","_density"],0,"#134e4a",2500,"#0e7490",8000,"#f59e0b",20000,"#f97316",55000,"#dc2626"],"fill-opacity":.55}});
  addLyr({id:"radius-fill",type:"fill",source:"radius",paint:{"fill-color":"#f2a93b","fill-opacity":.14}});
  addLyr({id:"radius-line",type:"line",source:"radius",paint:{"line-color":"#f2a93b","line-width":2,"line-dasharray":[2,1.4]}});
- addLyr({id:"roads-alley",type:"line",source:"roadsAlley",paint:{"line-color":"#94a3b8","line-width":.7,"line-opacity":.7}});
- addLyr({id:"roads-main",type:"line",source:"roadsMain",paint:{"line-color":"#fbbf24","line-width":1.6,"line-opacity":.7}});
  addLyr({id:"wards-line",type:"line",source:"wards",paint:{"line-color":"#5eead4","line-width":1,"line-opacity":.9}});
  addLyr({id:"city-line",type:"line",source:"city",paint:{"line-color":"#f2a93b","line-width":2.6,"line-opacity":.95}});
  addLyr({id:"poi-circles",type:"circle",source:"poi",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,1.1,13,2.4],"circle-color":"#38bdf8","circle-opacity":.85}});
