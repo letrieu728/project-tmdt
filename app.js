@@ -217,7 +217,7 @@ function renderScale(){
 $("tamPreset").onclick=()=>{$("tamPop").value=8807523;$("tamSpend").value=300000;$("tamMonths").value=12;$("samPct").value=20;$("somPct").value=2;renderScale();toast("Đã nạp preset Siêu thị mini")};
 
 /* ---------- model ---------- */
-const BMC=[["Đối tác chính",""],["Hoạt động chính",""],["Giá trị cốt lõi",""],["Quan hệ khách hàng",""],["Kênh",""],["Phân khúc khách",""],["Nguồn lực",""],["Cấu trúc chi phí",""],["Doanh thu",""]];
+const BMC=[["Đối tác chính","Nhà cung cấp hàng tiêu dùng và thực phẩm tươi; đơn vị giao hàng; chủ mặt bằng kho; cổng thanh toán."],["Hoạt động chính","Chọn và nhập hàng; quản lý tồn kho; soạn đơn; giao hàng trong 30 phút; chăm sóc khách hàng."],["Giá trị cốt lõi","Hàng thiết yếu đủ nhóm, đặt nhanh, giao trong 30 phút, giá và phí giao hiển thị rõ trước khi thanh toán."],["Quan hệ khách hàng","Ưu đãi thành viên, gợi ý mua lại, thông báo khuyến mãi theo khu vực và hỗ trợ đổi trả hàng lỗi."],["Kênh","Ứng dụng và website đặt hàng; sàn thương mại điện tử; kênh nhắn tin chăm sóc khách hàng."],["Phân khúc khách","Hộ gia đình, nhân viên văn phòng và sinh viên sống trong bán kính giao hàng quanh dark store."],["Nguồn lực","Kho dark store, hàng tồn, nhân viên soạn và giao hàng, hệ thống quản lý đơn - tồn kho, dữ liệu địa bàn."],["Cấu trúc chi phí","Thuê kho, nhân sự, nhập hàng, giao hàng, đóng gói, hao hụt hàng tươi và chi phí thu hút khách."],["Doanh thu","Doanh thu bán hàng, phí giao hàng, phí dịch vụ và khoản hỗ trợ trưng bày từ nhà cung cấp."]];
 let bmcData=BMC.map(b=>[...b]);
 function renderBMC(){$("bmcGrid").innerHTML=bmcData.map((b,i)=>`<div><b>${b[0]}</b><textarea data-bmc="${i}" aria-label="${b[0]}" placeholder="">${b[1]}</textarea></div>`).join("");
  document.querySelectorAll("[data-bmc]").forEach(t=>t.oninput=()=>{bmcData[+t.dataset.bmc][1]=t.value;$("bmcStatus").textContent="";saveSettings();setTimeout(()=>$("bmcStatus").textContent="Đã lưu",350)});}
@@ -425,7 +425,7 @@ async function initPrimary(){
    if(settings.industry&&INDUSTRIES[settings.industry]){industry=settings.industry;$("industry").value=industry}
    if(Array.isArray(settings.weights))weights=settings.weights;
    if(Array.isArray(settings.abc)&&settings.abc.length===3)abc=settings.abc;
-   if(settings.radiusKm)radiusKm=settings.radiusKm;if(Array.isArray(settings.bmc)&&settings.bmc.length===9){bmcData=settings.bmc;renderBMC()}
+   if(settings.radiusKm)radiusKm=settings.radiusKm;if(Array.isArray(settings.bmc)&&settings.bmc.length===9&&settings.bmc.some(b=>String(b[1]||"").trim())){bmcData=settings.bmc;renderBMC()}
    const w=W.find(x=>x.ten===settings.selected);if(w)selected=w;
    refreshAll();}
   ["ffWard","rentWard","fieldWard"].forEach(id=>$(id).innerHTML=W.map(w=>`<option>${esc(w.ten)}</option>`).join(""));
