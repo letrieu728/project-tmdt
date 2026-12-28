@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HANOI — Market Research GIS</title>
+<link rel="stylesheet" href="assets/vendor/wemap-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 30c6-14 10-20 14-20s8 6 14 20M10 30c4-9 7-13 10-13s6 4 10 13M20 6v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+  <span><b>HANOI</b><small>Market Research GIS <i></i></small></span></div>
+  <nav class="tabs" role="tablist" aria-label="Điều hướng chính">
+    <button data-tab="map" class="active"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>Bản đồ</button>
+    <button data-tab="score"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8L12 3Z"/></svg>Chấm điểm</button>
+    <button data-tab="compare"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M7 8h10M7 16h10"/></svg>So sánh A/B/C</button>
+    <button data-tab="scale"><svg viewBox="0 0 24 24"><path d="M4 4h16l-6 7v6l-4 3v-9L4 4Z"/></svg>Quy mô</button>
+    <button data-tab="model"><svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8l9-5Zm0 0v18M3 8l9 5 9-5"/></svg>Mô hình</button>
+    <button data-tab="primary"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>Nghiên cứu sơ cấp</button>
+    <button data-tab="guide"><svg viewBox="0 0 24 24"><path d="M5 4h13v16H5zM9 8h6M9 12h6"/></svg>Hướng dẫn</button>
+  </nav>
+  <div class="top-actions">
+    <span class="badge" id="wemapBadge">WeMap 8/8 lớp</span><button id="langBtn" class="ghost">VI/EN</button><button id="themeBtn" class="icon-btn" title="Chuyển tối / sáng" aria-label="Chuyển tối sáng">◐</button>
+    <button id="exportTop" class="export-btn">Xuất báo cáo</button>
+  </div>
+</header>
+<main>
+<section id="tab-map" class="tabpanel map-tab">
+  <div id="map" aria-label="Bản đồ WeMap Hà Nội"></div>
+  <div class="map-vignette"></div>
+  <div class="map-left">
+    <label class="search glass"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" list="wardList" placeholder="Tìm địa điểm, xã/phường…" autocomplete="off"><kbd>⌘K</kbd></label>
+    <datalist id="wardList"></datalist>
+    <label class="industry glass"><span class="ind-ico">▦</span> Ngành:
+      <select id="industry">
+        <option value="grocery" selected>Siêu thị mini</option><option value="cafe">Quán cà phê</option>
+        <option value="restaurant">Nhà hàng</option><option value="pharmacy">Nhà thuốc</option>
+        <option value="fashion">Thời trang</option><option value="electronics">Điện tử</option>
+        <option value="service">Dịch vụ</option><option value="education">Giáo dục</option>
+        <option value="office">Văn phòng</option><option value="custom">Tổng quan</option>
+      </select></label>
+    <div class="crumb glass">Hà Nội <span>›</span> <b id="crumbWard">Phường Hai Bà Trưng</b></div>
+    <aside class="layers glass" aria-label="6 lớp dữ liệu">
+      <div class="layers-head"><span class="layers-ico">⧉</span><div><h2>Lớp dữ liệu</h2></div><span class="badge" id="layerBadge">8/8</span></div>
+      <div id="layerList"></div>
+      <div class="radius">
+        <p>Bán kính phân tích</p>
+        <div class="radius-btns" role="group" aria-label="Bán kính">
+          <button data-r="0.5">500m</button><button data-r="1" class="active">1km</button>
+          <button data-r="3">3km</button><button data-r="5">5km</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="map-tools">
+    <button id="zoomIn" aria-label="Phóng to">+</button><button id="zoomOut" aria-label="Thu nhỏ">−</button>
+    <button id="locate" aria-label="Về địa bàn đang chọn">◎</button>
+    <button id="fitCity" aria-label="Xem toàn Hà Nội">⧉</button><button id="routeBtn" aria-label="Định tuyến">↗</button><button id="fullBtn" aria-label="Toàn màn hình">⛶</button>
+  </div>
+  <aside class="place glass" aria-label="Đánh giá địa điểm đang chọn">
+    <div class="place-tag">ĐỊA ĐIỂM ĐƯỢC CHỌN</div>
+    <h1 id="placeName">Phường Hai Bà Trưng</h1>
+<p class="place-ubnd" id="placeUbnd"></p>
+    <div class="place-main">
+      <div class="gauge"><svg viewBox="0 0 120 120"><circle class="g-bg" cx="60" cy="60" r="50"/><circle class="g-val" id="gaugeVal" cx="60" cy="60" r="50"/></svg>
+        <div><b id="placeScore">43,6</b><small>/100</small></div></div>
+      <div class="score-kind" id="scoreKind">Điểm tổng hợp · chính thức 55/20/25</div>
+      <div class="verdict-chip" id="verdictChip">Trung bình</div>
+    </div>
+    <div class="radius-stats" aria-live="polite">
+      <div class="radius-stats-head"><b id="radiusStatsTitle">Trong bán kính 1 km</b></div>
+      <div class="radius-stats-grid">
+        <div><b id="radiusPop">—</b><small>Dân ước tính</small></div>
+        <div><b id="radiusPoi">—</b><small>POI</small></div>
+        <div><b id="radiusCom">—</b><small>Công ty/tổ chức</small></div>
+      </div>
+    </div>
+    <div class="radar-box"><div class="radar-head"><h3>Radar tiềm năng</h3><span id="weightNote">Trọng số 55/20/25</span></div>
+      <svg id="radar" viewBox="0 0 300 230" role="img" aria-label="Radar tiềm năng"></svg></div>
+    <div class="profile-box"><div class="profile-head"><h3>Hồ sơ địa bàn</h3></div><div class="profile-grid" id="profileGrid"></div><p class="profile-src">2026 · OSM · UBND 126/126</p></div><div class="place-actions">
+      <button id="goCompare" class="primary">So sánh A/B/C</button>
+      <button id="exportBtn" class="ghost">Xuất báo cáo</button>
+      <button id="goWard" class="ghost">Đi tới xã/phường</button>
+      <details class="place-more">
+        <summary aria-label="Thêm chức năng">Thêm</summary>
+        <div class="place-more-menu">
+          <button id="reloadMap" class="ghost">Tải lại bản đồ</button>
+          <button id="addShortTop" class="ghost">Thêm vào rút gọn</button>
+          <button id="putAbc" class="ghost">Đưa vào A/B/C</button>
+          <button id="addStop" class="ghost">Thêm điểm dừng</button>
+          <button id="csvShort" class="ghost">Xuất CSV rút gọn</button>
+          <button id="detailBtn" class="ghost">Chi tiết điểm</button>
+          <button id="decisionBtn" class="ghost">Kiểm tra quyết định</button>
+        </div>
+      </details>
+    </div>
+  </aside>
+  <div class="legend glass"><span><i class="dot low"></i>Thấp</span><span><i class="dot high"></i>Cao</span>
+    <span><i class="dot poi"></i>POI</span><span><i class="dot com"></i>Công ty</span><span><i class="dot ubnd"></i>UBND</span></div>
+  <div class="map-credit"><b>WeMap</b> <span id="mapStatus"></span></div>
+</section>
+
+<section id="tab-score" class="tabpanel page" hidden>
+  <div class="page-hero"><p class="eyebrow">02 · Chấm điểm địa bàn</p><h2>Chấm điểm địa bàn</h2></div>
+  <div class="score-grid">
+    <div class="panel flow-panel"><h3>Xếp hạng 126 địa bàn <span id="rankScoreKind"></span></h3><ol id="rankList" class="rank-list"></ol></div>
+    <div class="panel scatter-panel"><h3>Scatter nhu cầu – cạnh tranh</h3>
+      <svg id="scatter" viewBox="0 0 640 460"></svg></div>
+    <div class="panel weight-panel"><h3>Trọng số ngành</h3><p class="hint" id="industryNote"></p>
+      <label>Dân cư <b id="wPopVal">55%</b><input type="range" id="wPop" min="0" max="100" value="55"></label>
+      <label>Dịch vụ hiện có <b id="wSvcVal">20%</b><input type="range" id="wSvc" min="0" max="100" value="20"></label>
+      <label>Tiếp cận <b id="wAccVal">25%</b><input type="range" id="wAcc" min="0" max="100" value="25"></label>
+      <div class="sens"><h4>Độ nhạy · mốc thử 45/30/25</h4><p id="sensText"></p></div>
+      <button class="primary wide" data-goto="compare">Tiếp: So sánh A/B/C →</button></div>
+  </div>
+</section>
+
+<section id="tab-compare" class="tabpanel page" hidden>
+  <div class="page-hero"><p class="eyebrow">03 · So sánh A/B/C</p><h2>So sánh A/B/C</h2></div>
+  <div class="abc" id="abcGrid"></div>
+  <div class="panel compare-table-wrap"><h3>Bảng đối chiếu</h3><div id="compareTable"></div>
+  <button class="primary" data-goto="scale">Tiếp: Quy mô thị trường →</button></div>
+</section>
+
+<section id="tab-scale" class="tabpanel page" hidden>
+  <div class="page-hero"><p class="eyebrow">04 · Quy mô thị trường</p><h2>TAM, SAM, SOM</h2><p class="lede"><span class="sample-badge">Giả định minh họa</span></p></div>
+  <div class="scale-grid">
+    <div class="panel"><h3>Giả định</h3>
+      <label>Dân số mục tiêu <input type="number" id="tamPop" value="8807523"></label>
+      <label>Chi tiêu / người / tháng (đ) <input type="number" id="tamSpend" value="300000"></label>
+      <label>Số tháng <input type="number" id="tamMonths" value="12"></label>
+      <label>SAM (% TAM) <input type="number" id="samPct" value="20"></label>
+      <label>SOM (% SAM) <input type="number" id="somPct" value="2"></label>
+      <button class="ghost wide" id="tamPreset">Nạp preset Siêu thị mini</button></div>
+    <div class="funnel" id="funnel"></div>
+  </div>
+  <button class="primary" data-goto="model">Tiếp: Mô hình kinh doanh →</button>
+</section>
+
+<section id="tab-model" class="tabpanel page" hidden>
+  <div class="page-hero"><p class="eyebrow">05 · Mô hình kinh doanh</p><h2>Mô hình kinh doanh</h2>
+  <div class="case-bar"><span>Case mẫu:</span><button class="ghost" id="caseDark">Dark store 30 phút</button><button class="ghost" id="caseNone">Ẩn case mẫu</button></div>
+  <div class="panel case-panel" id="casePanel" hidden><h3>Case mẫu · Dark store 30 phút</h3><p class="hint" id="caseScores">Hai Bà Trưng 43,6 · Vật Lại 30,8 · Cửa Nam 34,5</p><button class="primary" id="loadDark">Nạp thông số case Dark store</button></div></div>
+  <div class="model-grid">
+    <div class="panel bmc"><h3>Business Model Canvas</h3><div class="bmc-grid" id="bmcGrid"></div><div class="row-btns" style="margin-top:14px"><button class="ghost" id="bmcReset">Đặt lại</button><span class="hint" id="bmcStatus"></span></div></div>
+    <div class="panel econ"><h3>Kinh tế đơn hàng</h3><p class="hint" id="modelIndustryNote"></p>
+      <label>Giá trị đơn (đ) <input type="number" id="mOrder" value="200000"></label>
+      <label>Biên gộp (%) <input type="number" id="mMargin" value="30"></label>
+      <label>Chi phí biến đổi / đơn (đ) <input type="number" id="mVar" value="20000"></label>
+      <label>Chi phí cố định / tháng (đ) <input type="number" id="mFixed" value="50000000"></label>
+      <label>Vốn đầu tư (đ) <input type="number" id="mCapital" value="500000000"></label>
+      <label>Kịch bản đơn / ngày <input type="number" id="mOrders" value="120"></label>
+      <div class="econ-out" id="econOut"></div>
+      <svg id="beChart" viewBox="0 0 560 240" role="img" aria-label="Biểu đồ hòa vốn theo ngành và chỉ số đang nhập"></svg>
+      <p class="hint" id="beChartNote"></p></div>
+  </div>
+  <button class="primary" data-goto="primary">Tiếp: Nghiên cứu sơ cấp →</button>
+</section>
+
+
+<section id="tab-primary" class="tabpanel page" hidden>
+  <div class="page-hero"><p class="eyebrow">06 · Nghiên cứu sơ cấp</p><h2>Nghiên cứu sơ cấp</h2>
+  <div class="primary-status panel"><b id="primaryStatus">IndexedDB</b><span id="primaryCounts"></span>
+  <span class="spacer"></span><button class="ghost" id="backupDb">Sao lưu JSON</button><button class="ghost danger" id="clearPrimary">Xóa dữ liệu sơ cấp</button></div></div>
+  <div class="primary-grid">
+    <div class="panel"><h3>Khảo sát khách hàng</h3><p class="hint" id="surveySummary">n=0</p>
+      <label>Độ tuổi <select id="svAge"><option>18-24</option><option>25-34</option><option>35-44</option><option>45+</option></select></label>
+      <label>Nhu cầu chính <input id="svNeed" placeholder="Ví dụ: giao nhanh, giá tốt"></label>
+      <label>Chi tiêu mỗi lần (đ) <input type="number" id="svSpend" min="0" placeholder="150000"></label>
+      <label>Kênh mua <select id="svChannel"><option>Trực tiếp</option><option>Ứng dụng giao hàng</option><option>Sàn TMĐT</option><option>Điện thoại / nhắn tin</option></select></label>
+      <div class="row-btns"><button class="primary" id="addSurvey">Thêm phản hồi thật</button><button class="ghost" id="sampleSurvey">Nạp mẫu minh họa</button></div>
+      <ul class="record-list" id="surveyList"></ul></div>
+    <div class="panel"><h3>Đếm lưu lượng (footfall)</h3><p class="hint" id="footSummary">n=0</p>
+      <label>Địa bàn <select id="ffWard"></select></label>
+      <label>Thời điểm <input type="datetime-local" id="ffTime"></label>
+      <label>Số phút đếm <input type="number" id="ffMinutes" value="15" min="1"></label>
+      <label>Số người qua <input type="number" id="ffCount" min="0" placeholder="120"></label>
+      <label>Ghi chú <input id="ffNote" placeholder="Giờ cao điểm, mưa, sự kiện…"></label>
+      <button class="primary wide" id="addFoot">Thêm lần đếm thật</button>
+      <ul class="record-list" id="footList"></ul></div>
+    <div class="panel"><h3>Giá thuê mặt bằng</h3><p class="hint" id="rentSummary">n=0</p>
+      <label>Địa bàn <select id="rentWard"></select></label>
+      <label>Địa chỉ / vị trí <input id="rentAddress" placeholder="Số nhà, đường"></label>
+      <label>Diện tích (m²) <input type="number" id="rentArea" min="1" placeholder="80"></label>
+      <label>Giá thuê / tháng (đ) <input type="number" id="rentPrice" min="0" placeholder="25000000"></label>
+      <label>Nguồn báo giá <input id="rentSource" placeholder="Chủ nhà, môi giới, tin đăng…"></label>
+      <button class="primary wide" id="addRent">Thêm báo giá thật</button>
+      <ul class="record-list" id="rentList"></ul></div>
+    <div class="panel"><h3>Thực địa, shortlist và nguồn</h3>
+      <label>Địa bàn thực địa <select id="fieldWard"></select></label>
+      <label>Ghi chép <input id="fieldNote" placeholder="Mặt tiền, chỗ đỗ xe, đối thủ gần…"></label>
+      <button class="primary wide" id="addField">Thêm ghi chép thực địa</button>
+      <ul class="record-list" id="fieldList"></ul>
+      <hr><button class="ghost wide" id="addShortlist">Thêm địa bàn đang chọn vào shortlist</button>
+      <ul class="record-list" id="shortlistList"></ul>
+      <label>Tên nguồn <input id="sourceName" placeholder="Tên báo cáo / trang dữ liệu"></label>
+      <label>Link hoặc ghi chú <input id="sourceNote" placeholder="https://…"></label>
+      <button class="ghost wide" id="addSource">Lưu nguồn</button>
+      <ul class="record-list" id="sourceList"></ul></div>
+  </div>
+  <button class="primary" data-goto="guide">Tiếp: Hướng dẫn →</button>
+</section>
+
+<section id="tab-guide" class="tabpanel page" hidden>
+  <div class="page-hero"><p class="eyebrow">07 · Hướng dẫn</p><h2>Nguồn dữ liệu</h2></div>
+  <div class="panel limits"><div class="profile-grid">
+    <div><small>Xã/phường</small><b>126</b></div>
+    <div><small>Dân số</small><b>8.807.523</b></div>
+    <div><small>POI</small><b>21.411</b></div>
+    <div><small>Công ty/tổ chức</small><b>1.858</b></div>
+    <div><small>Đường/ngõ</small><b>33.799,7 km</b></div>
+    <div><small>Nguồn</small><b>OSM · WeMap</b></div>
+    <div><small>Khảo sát sơ cấp</small><b>n=0</b></div>
+    <div><small>Footfall · giá thuê</small><b>n=0</b></div>
+  </div></div>
+</section>
+</main>
+<div class="chatbot" id="chatbot">
+  <section class="chat-panel glass" id="chatPanel" hidden aria-label="Chatbot hỏi dữ liệu">
+    <div class="chat-head"><span class="chat-avatar">✦</span><div><b>Hỏi dữ liệu Hà Nội</b></div>
+    <button id="chatClose" aria-label="Đóng chatbot">×</button></div>
+    <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+    <div class="chat-chips">
+      <button data-q="Địa bàn đang chọn có điểm, dân, POI và công ty bao nhiêu?">Địa bàn đang chọn</button>
+      <button data-q="So sánh A/B/C hiện tại">A/B/C</button>
+      <button data-q="TAM SAM SOM hiện tại là bao nhiêu?">TAM/SAM/SOM</button>
+      <button data-q="Hòa vốn ngành đang chọn là bao nhiêu?">Hòa vốn</button>
+      <button data-q="Top 5 địa bàn theo ngành đang chọn">Top 5 ngành</button>
+    </div>
+    <form class="chat-form" id="chatForm"><input id="chatInput" autocomplete="off" placeholder="Hỏi: dân số Hoàn Kiếm, POI Cửa Nam, UBND Vật Lại…">
+    <button class="primary" type="submit">Gửi</button></form>
+  </section>
+  <button class="chat-fab" id="chatFab" aria-label="Mở chatbot hỏi dữ liệu"><span>✦</span>Hỏi dữ liệu</button>
+</div>
+<div id="toast" role="status"></div>
+<script src="assets/vendor/wemap-gl.js"></script>
+<script src="app.js"></script>
+</body></html>
